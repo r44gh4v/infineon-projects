@@ -2,15 +2,28 @@
 
 Everything a person or a coding agent needs to continue this work from a fresh clone. State as of 24 December 2026.
 
+## Rules for coding agents
+
+- Never flash a kit whose factory firmware has not been backed up. That firmware is not published anywhere.
+- Select kits by full KitProg3 serial. COM port numbers change.
+- Keep the folder layout. Use Git ignore rules to control what is published.
+- Never commit factory backups, built firmware, raw logs, or Infineon files whose header forbids copying.
+- Say what you tested on hardware, what you only built, and what you did not check.
+- Update this file when the state or the open work changes.
+- Inside the kit folder, also follow [its AGENTS.md](infineon-psoc-edge-e84-ai-kit/AGENTS.md).
+
 ## What exists
 
 | Project | State |
 |---|---|
 | **TESSERA** (`music-instrument/`) | Playable. Main active project. Five scenes, sound on the board's speaker and/or a laptop browser. |
-| **e84-shell** 0.5.1 (`firmware-apps/e84-shell/`) | Stable. Sensor and LED control over serial, JSON replies. TESSERA is built on top of this app. |
-| **e84-tft-lab**, **e84-lvgl-lab** (`firmware-apps/`) | Working display demos: raw framebuffer and LVGL 9.5. |
+| **e84-shell** 0.5.1 (`workspace/e84-shell/`) | Stable. Sensor and LED control over serial, JSON replies. TESSERA is built on top of this app. |
+| **e84-tft-lab**, **e84-lvgl-lab** (`workspace/`) | Working display demos: raw framebuffer and LVGL 9.5. |
 | **Workbench** (`infineon-psoc-edge-e84-ai-kit/firmware/workbench/`) | Working. e84-shell plus Wi-Fi scan and BLE, used by the browser dashboard. Built by `tools/build_workbench.py`. |
 | **Toolkit** (`infineon-psoc-edge-e84-ai-kit/`) | Working. `e84` CLI, dashboard, guides, backup and restore. |
+| `workspace/e84-dashboard/`, `workspace/11-radar-driver-check/` | Kept for reference: the dashboard firmware that Workbench replaced, and the build that reproduces the radar freeze. |
+
+`workspace/` means `infineon-psoc-edge-e84-ai-kit/workspace/`. The owner's development history and bench notes are in [lab-notes](infineon-psoc-edge-e84-ai-kit/lab-notes/): start with `BENCH.md` and `VS-CODE-HANDOFF.md`. They are dated mid December, so this file wins where they differ. Project ideas and background research are in [lab-notes/archive](infineon-psoc-edge-e84-ai-kit/lab-notes/archive/).
 
 ## Hardware
 
@@ -24,7 +37,10 @@ Everything a person or a coding agent needs to continue this work from a fresh c
 
 Only Windows has been tested. Run these in PowerShell from the folder you cloned.
 
-1. **Clone to a path without spaces.** ModusToolbox cannot build otherwise.
+1. **Clone to a path without spaces** (ModusToolbox cannot build otherwise), with the submodule:
+
+       git clone --recurse-submodules https://github.com/r44gh4v/infineon-projects.git
+
 2. **Install** ModusToolbox Tools 3.9, Programming Tools 2.0, Arm GCC 14.2.1 and Edge Protect Security Suite 2.4.0 from Infineon, plus Git and Python 3.11 or newer. Details: [first-hour guide](infineon-psoc-edge-e84-ai-kit/docs/first-hour.md).
 3. **Prepare Python and check the tools:**
 
@@ -41,20 +57,94 @@ Only Windows has been tested. Run these in PowerShell from the folder you cloned
        & $py infineon-psoc-edge-e84-ai-kit/tools/e84.py backup -k KIT_SERIAL
        & $py infineon-psoc-edge-e84-ai-kit/tools/e84.py restore -k KIT_SERIAL --check-only
 
-5. **Create the shell app.** This downloads Infineon's Hello World and radar examples and Bosch's sensor drivers, adds our code, and builds.
+5. **Complete the `e84-shell` app.** The repo has our sources in `workspace/e84-shell/`. Infineon's own files are not included, so fetch two of its examples:
 
-       & $py firmware-apps/provision.py e84-shell --build
+       cd infineon-psoc-edge-e84-ai-kit
+       .\.venv\Scripts\python.exe tools/e84.py new mtb-example-psoc-edge-hello-world 01-hello-world
+       .\.venv\Scripts\python.exe tools/e84.py new mtb-example-psoc-edge-ml-deepcraft-deploy-radar 10-radar-example
+
+   Save this block as `logs/complete-app.py`:
+
+```python
+"""Add the files that are not in Git to one app in workspace/. Run from the kit folder."""
+import json, re, shutil, sys
+sys.path.insert(0, "tools")
+import build_workbench as w
+
+name = sys.argv[1]
+root = w.KIT_DIR.parent
+stock, app = w.WORKSPACE / "01-hello-world", w.WORKSPACE / name
+ns = app / "proj_cm33_ns"
+radar = w.WORKSPACE / "10-radar-example"
+
+
+def fill(src, dst, skip):
+    """Copy only the files that are not there yet, so our sources are never overwritten."""
+    for f in src.rglob("*"):
+        rel = f.relative_to(src)
+        if f.is_file() and not skip(rel) and not (dst / rel).exists():
+            (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, dst / rel)
+
+
+fill(stock, app, lambda r: bool({"build", "libs", ".git", ".vscode"} & set(r.parts))
+     or r.suffix == ".code-workspace" or r.name in (".ninja_log", ".mtbqueryapi"))
+
+if name in ("e84-shell", "11-radar-driver-check"):
+    # UART setup with our edits, and the radar preset.
+    edits = json.loads((w.SOURCE / "source-edits.json").read_text())
+    for file in ("retarget_io_init.c", "retarget_io_init.h"):
+        spec = edits[file]
+        lines = w.read_pinned(stock / spec["path"], spec["sha256"]).splitlines()
+        for start, end, new in reversed(spec["edits"]):
+            lines[start:end] = new
+        (ns / file).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    w.make_radar_header(radar, ns / "radar_presence.h")
+
+if name == "e84-shell":
+    # TESSERA needs the same UART setup and the radar gesture preset.
+    board = root / "music-instrument" / "firmware" / "board"
+    for file in ("retarget_io_init.c", "retarget_io_init.h"):
+        shutil.copy2(ns / file, board / file)
+    text = (radar / "proj_cm55" / "radar_settings.h").read_text(encoding="utf-8")
+    regs = re.findall(r"0x[0-9a-fA-F]+UL", re.search(r"register_list_p1\[\] = \{([^}]+)\}", text)[1])
+    assert len(regs) == 38, "the radar example's P1 preset has changed"
+    (board / "radar_regs_gesture.h").write_text(
+        "#pragma once\n#include <stdint.h>\nstatic const uint32_t radar_gesture_regs[38] = {\n"
+        + ",\n".join(regs) + "\n};\n", encoding="utf-8")
+
+if name == "e84-lvgl-lab":
+    # LVGL from the submodule, without the backends this board does not use.
+    lvgl = root / "display-lab" / "vendor" / "lvgl"
+    unused = ("draw/nema_gfx/", "draw/nxp/", "draw/renesas/", "draw/sdl/", "draw/vg_lite/",
+              "drivers/display/st_ltdc/", "drivers/sdl/", "drivers/wayland/", "drivers/windows/",
+              "drivers/x11/", "libs/ffmpeg/", "libs/freetype/", "libs/gltf/", "libs/gstreamer/",
+              "libs/rlottie/", "libs/thorvg/")
+    fill(lvgl / "src", ns / "lvgl" / "src", lambda r: r.suffix in (".cpp", ".hpp", ".S")
+         or "rapidjson" in r.parts or (r.suffix == ".c" and r.as_posix().startswith(unused)))
+    for file in ("lvgl.h", "lvgl_private.h", "lv_version.h"):
+        shutil.copy2(lvgl / file, ns / "lvgl" / file)
+print("completed", app)
+```
+
+   Then run it, fetch the libraries and build:
+
+       .\.venv\Scripts\python.exe logs/complete-app.py e84-shell
+       .\.venv\Scripts\python.exe tools/e84.py deps e84-shell
+       .\.venv\Scripts\python.exe tools/e84.py build e84-shell
+       cd ..
 
 6. **Build and flash TESSERA, then open its web page:**
 
+       $py = ".\infineon-psoc-edge-e84-ai-kit\.venv\Scripts\python.exe"
        & $py music-instrument/build.py --flash KIT_SERIAL
        & $py music-instrument/host/bridge.py
 
    Open http://127.0.0.1:8484. With a speaker on J8 the board also plays without a laptop.
 
-The display demos: `& $py firmware-apps/provision.py e84-tft-lab --build` (or `e84-lvgl-lab`, which also downloads LVGL), then `e84.py flash e84-tft-lab -k KIT_SERIAL`.
+The display demos work the same way: run `logs/complete-app.py e84-tft-lab` (or `e84-lvgl-lab`), then `deps`, `build` and `flash` with that name.
 
-**Checked on 24 December 2026:** all three `firmware-apps/` and TESSERA build from the sources in this repo, on the owner's PC with Infineon's examples and libraries already downloaded. Those new builds have not been flashed. Earlier builds of the same C code ran on the board. Nobody has yet done the whole setup on a second PC, so note anything that needs fixing here.
+@@CHECKED@@
 
 ### Working without a board
 
@@ -70,23 +160,24 @@ Expected: 35 core, 304 synth and 14 bridge checks, 0 failed. It also draws every
 - `music-instrument/firmware/core/` is plain C with no board code. This is what the PC tests cover. `board/` holds the drivers, `audio/` the CM55 synth, `host/` the serial-to-browser bridge and the browser synth.
 - Start with [DESIGN.md](music-instrument/docs/DESIGN.md) for why it is built this way, and [the TESSERA README](music-instrument/README.md) for controls and serial commands.
 
-### Sources and generated apps
+### Where to edit
 
-ModusToolbox builds apps in `infineon-psoc-edge-e84-ai-kit/workspace/`. That folder is generated and not in Git.
+ModusToolbox builds the apps in `workspace/`.
 
-- TESSERA: edit in `music-instrument/firmware/`, run `build.py`. It copies the sources in each time.
-- The three `firmware-apps/`: `provision.py` copies the sources **once** and refuses to overwrite. After editing a source, copy that file into `workspace/<app>/proj_cm33_ns/` and run `e84.py build <app>`, or provision under a new `--name`.
-- The toolkit folder is a copy of the [separate toolkit repo](https://github.com/r44gh4v/infineon-psoc-edge-e84-toolkit) plus `tools/dev/`. Changes here do not reach that repo by themselves.
-- TESSERA's workspace app is copied from `e84-shell` the first time only.
+- **TESSERA:** edit in `music-instrument/firmware/`, then run `build.py`. It copies the sources into `workspace/e84-instrument/`, which is generated.
+- **e84-shell and the display labs:** edit directly in `workspace/<app>/proj_cm33_ns/`, then `e84.py build <app>`.
+- The kit's own `.gitignore` excludes `workspace/`, `lab-notes/` and `tools/dev/`. Files already tracked here update normally. A **new** file in those folders needs `git add -f`.
+- The kit folder is also published by itself as the [toolkit repo](https://github.com/r44gh4v/infineon-psoc-edge-e84-toolkit), without the workspace sources, lab notes and dev scripts. On the owner's computer it has its own Git history, so a toolkit change is committed in both places.
 
 ### What is not in this repo
 
 | Left out | Why | How to get it |
 |---|---|---|
-| Infineon examples, libraries, and files derived from them (`retarget_io_init.*`, radar presets) | Licence does not allow publishing the source | Downloaded and patched by the scripts |
-| LVGL | Third party, large | `provision.py e84-lvgl-lab` clones v9.5.0 |
+| Infineon source that forbids copying: `retarget_io_init.*`, the CM55 and secure `main.c`, the BLE helpers, radar register presets | Their file headers and licence | Infineon's examples, fetched in setup step 5 |
+| Stock examples, board support and libraries | Downloaded by ModusToolbox | `e84.py new` and `e84.py deps` |
 | Factory firmware backups | Infineon's firmware, tied to one board | Back up your own board |
-| Built firmware, logs, raw bench notes | Generated or private | Build it. Useful findings are in this file and [verification.md](infineon-psoc-edge-e84-ai-kit/docs/verification.md). |
+| Built firmware and downloaded binaries | Rebuilt or downloaded by the tools | Build it |
+| Raw bench logs | They record nearby Wi-Fi networks | Findings are in this file, `lab-notes/` and [verification.md](infineon-psoc-edge-e84-ai-kit/docs/verification.md) |
 
 ## Open work
 
@@ -104,9 +195,9 @@ ModusToolbox builds apps in `infineon-psoc-edge-e84-ai-kit/workspace/`. That fol
 - Rerun `baud_test.py`, `radar_soak.py` and `radar_faults.py` from `tools/dev/` against the final 0.5.1 build.
 - Wi-Fi: scanning works. Joining a network and moving data is untested.
 - Radar gestures and the camera still run only in separate Infineon firmware, not inside Workbench. See [workbench-multicore.md](infineon-psoc-edge-e84-ai-kit/docs/workbench-multicore.md).
-- Longer-term plans: [e84-shell roadmap](docs/research/05-e84-shell-roadmap-plans.md). Follow its "Corrected plan" sections. Parts, such as the magnetometer and faster serial, are already done.
+- Longer-term plans: [e84-shell roadmap](infineon-psoc-edge-e84-ai-kit/lab-notes/archive/research/05-e84-shell-roadmap-plans.md). Follow its "Corrected plan" sections. Parts, such as the magnetometer and faster serial, are already done.
 
-**Any time:** [project ideas](docs/project-ideas.md).
+**Any time:** [project ideas](infineon-psoc-edge-e84-ai-kit/lab-notes/archive/03-PROJECT-IDEAS.md).
 
 ## What matters to the owner
 
@@ -124,7 +215,7 @@ ModusToolbox builds apps in `infineon-psoc-edge-e84-ai-kit/workspace/`. That fol
 
 **Radar**
 
-- Do not use the vendor library's `xensiv_bgt60trxx_get_fifo_data()` in the shell. After a receive overflow it waits forever and freezes the firmware. Use the bounded `radar_fifo_read()` in `e84-shell/main.c`.
+- Do not use the vendor library's `xensiv_bgt60trxx_get_fifo_data()` in the shell. After a receive overflow it waits forever and freezes the firmware. Use the bounded `radar_fifo_read()` in `e84-shell`'s `main.c`.
 - Keep `XENSIV_BGT60TRXX_RESET_WAIT_TIMEOUT` set. The default can block for hours.
 
 **Magnetometer**
@@ -141,9 +232,9 @@ ModusToolbox builds apps in `infineon-psoc-edge-e84-ai-kit/workspace/`. That fol
 **Debugging and building**
 
 - A normal OpenOCD connection resets and halts the chip, which looks like "stuck in boot ROM". To inspect running firmware, add `-c "set ENABLE_ACQUIRE 0"` before the first `-f`.
-- Do not download libraries for two apps at once (`e84.py deps`, `new` or `provision.py`). They share `workspace/mtb_shared`.
+- Do not download libraries for two apps at once (`e84.py deps` or `new`). They share `workspace/mtb_shared`.
 - If `make getlibs` fails on Git config errors, clear `GIT_CONFIG_COUNT` in that terminal and retry.
-- If `provision.py` reports that a source revision differs, Infineon has changed its example. Check out the older example version, or update the edits in `firmware/workbench/source-edits.json`.
+- If a setup step reports that a source revision differs, Infineon has changed its example. Check out the older example version, or update the edits in `firmware/workbench/source-edits.json`.
 
 **Platforms**
 

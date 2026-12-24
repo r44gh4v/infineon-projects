@@ -6,15 +6,15 @@ Projects for the Infineon **KIT_PSE84_AI** board: a sensor-played music instrume
 |---|---|
 | [`music-instrument/`](music-instrument/README.md) | **TESSERA**: tilt, tap and wave to play sound and light. The synth runs on the board. |
 | [`display-lab/`](display-lab/README.md) | Wiring, tuning and measured speeds for a 2.8" ST7789P3 SPI display, plus MicroPython drivers |
-| [`firmware-apps/`](firmware-apps/provision.py) | Our C sources for `e84-shell` (sensor shell), `e84-tft-lab` and `e84-lvgl-lab`, and the script that turns them into buildable apps |
+| [`infineon-psoc-edge-e84-ai-kit/workspace/`](infineon-psoc-edge-e84-ai-kit/workspace/) | Our sources for `e84-shell` (sensor shell), `e84-tft-lab` and `e84-lvgl-lab` |
 | [`infineon-psoc-edge-e84-ai-kit/`](infineon-psoc-edge-e84-ai-kit/README.md) | Beginner guides, the `e84` command-line tool, browser dashboard, backup and restore. Also published [on its own](https://github.com/r44gh4v/infineon-psoc-edge-e84-toolkit). |
-| [`docs/`](docs/) | Project ideas and background research |
+| [`infineon-psoc-edge-e84-ai-kit/lab-notes/`](infineon-psoc-edge-e84-ai-kit/lab-notes/) | Bench notes, project ideas and background research |
 
 ## Continue this work
 
 Clone to a path **without spaces**, then follow the setup in [HANDOFF.md](HANDOFF.md).
 
-    git clone https://github.com/r44gh4v/infineon-projects.git
+    git clone --recurse-submodules https://github.com/r44gh4v/infineon-projects.git
 
 Using a coding agent? Open the clone in it and say:
 

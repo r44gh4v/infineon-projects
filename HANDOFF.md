@@ -144,7 +144,7 @@ print("completed", app)
 
 The display demos work the same way: run `logs/complete-app.py e84-tft-lab` (or `e84-lvgl-lab`), then `deps`, `build` and `flash` with that name.
 
-@@CHECKED@@
+**Checked on 24 December 2026:** `e84-shell`, both display labs and TESSERA were built from a fresh clone with the steps above, on the owner's PC. TESSERA came out byte for byte identical to the owner's build. Infineon's examples and libraries were copied from the owner's existing download, so `e84.py new` and a full `deps` download were not part of that check. The new builds were not flashed, and nobody has tried this on a second PC.
 
 ### Working without a board
 
@@ -232,6 +232,9 @@ ModusToolbox builds the apps in `workspace/`.
 **Debugging and building**
 
 - A normal OpenOCD connection resets and halts the chip, which looks like "stuck in boot ROM". To inspect running firmware, add `-c "set ENABLE_ACQUIRE 0"` before the first `-f`.
+- Keep the clone's path short, about 45 characters at most. Deeper folders break the Windows path limit and the build stops with "Object file ... exceeds".
+- "SSL certificate problem" during `new` or `deps`: check for a Windows system proxy. ModusToolbox uses it and does not trust a proxy that inspects HTTPS.
+- If `build.py` fails because `e84-shell` was not complete yet, delete `workspace/e84-instrument` and run it again.
 - Do not download libraries for two apps at once (`e84.py deps` or `new`). They share `workspace/mtb_shared`.
 - If `make getlibs` fails on Git config errors, clear `GIT_CONFIG_COUNT` in that terminal and retry.
 - If a setup step reports that a source revision differs, Infineon has changed its example. Check out the older example version, or update the edits in `firmware/workbench/source-edits.json`.

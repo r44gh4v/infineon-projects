@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TESSERA sound module</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --panel:#d8dad4; --face:#eceee8; --ink:#1b1c1f; --soft:#5d605a; --blue:#2f5bff; --pink:#e8336a; --amber:#f2a200; --green:#0f9f73; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--panel); color:var(--ink); font:16px/1.4 Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif; }
+  main { max-width:980px; margin:0 auto; padding:24px 20px 40px; }
+  header { display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+  h1 { font-size:2.4rem; font-stretch:condensed; font-weight:700; letter-spacing:.02em; margin:0; flex:1; }
+  #link { color:var(--soft); display:flex; align-items:center; gap:8px; }
+  #link i { width:10px; height:10px; border-radius:50%; background:var(--pink); }
+  #link.on i { background:var(--green); }
+  #link.busy i { background:var(--amber); }
+  .port { display:flex; align-items:center; gap:10px; max-width:100%; }
+  .port label { color:var(--soft); }
+  #port { min-width:0; max-width:340px; background:var(--face); border:1px solid #a9aca4; border-radius:6px; padding:9px 12px; cursor:pointer; }
+  #port:disabled { opacity:.5; cursor:default; }
+  button, input, select { font:inherit; color:inherit; }
+  button { background:var(--face); border:1px solid #a9aca4; border-radius:6px; padding:9px 14px; cursor:pointer;
+           box-shadow:0 3px 0 #a9aca4; }
+  button:active { transform:translateY(2px); box-shadow:0 1px 0 #a9aca4; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+  button[aria-pressed="true"] { background:var(--ink); color:#fff; border-color:var(--ink); box-shadow:0 3px 0 #000; }
+  .out { display:flex; align-items:center; gap:12px; }
+  .out + .out { margin-left:16px; }
+  .out button[aria-pressed="true"] { background:var(--amber); color:var(--ink); border-color:#b87b00; box-shadow:0 3px 0 #b87b00; font-weight:700; }
+  .out button.wait { background:var(--pink); color:#fff; border-color:#a3204a; box-shadow:0 3px 0 #a3204a; }
+  button:disabled { opacity:.5; cursor:default; }
+  #hint { flex-basis:100%; margin:0; color:var(--soft); }
+  #hint:empty { display:none; }
+  .stage { display:grid; grid-template-columns:minmax(0,1fr) 250px; gap:16px; }
+  canvas { width:100%; display:block; border-radius:8px; background:#000; }
+  #wall { aspect-ratio:4/3; }
+  .sense { display:flex; flex-direction:column; gap:10px; }
+  .sense canvas { aspect-ratio:5/3; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; margin:0; font-variant-numeric:tabular-nums; }
+  dt { color:var(--soft); } dd { margin:0; text-align:right; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; align-items:center; }
+  .row > span { width:64px; color:var(--soft); }
+  #cmd { flex:1; min-width:180px; background:#fff; border:1px solid #a9aca4; border-radius:6px; padding:9px 12px; }
+  #log { margin:12px 0 0; height:110px; overflow:auto; background:var(--face); border-radius:6px; padding:8px 12px; color:var(--soft); white-space:pre-wrap; font-size:.9rem; }
+  @media (max-width:760px) { .stage { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>TESSERA</h1>
+    <div id="link" role="status"><i></i><span>Waiting for the bridge</span></div>
+    <div class="port"><label for="port">Port</label><select id="port" disabled><option>Automatic</option></select></div>
+  </header>
+
+  <div class="stage">
+    <canvas id="wall" width="640" height="480" aria-label="Tiles that light up with each sound"></canvas>
+    <div class="sense">
+      <canvas id="radar" width="250" height="150" aria-label="Hand position seen by the radar"></canvas>
+      <dl>
+        <dt>Hand</dt><dd id="v-hand">none</dd>
+        <dt>Last gesture</dt><dd id="v-gesture">none</dd>
+        <dt>Tilt</dt><dd id="v-tilt">flat</dd>
+        <dt>Height</dt><dd id="v-alt">0.0 m</dd>
+        <dt>Room level</dt><dd id="v-mic">quiet</dd>
+        <dt>Scene</dt><dd id="v-scene">MOSAIC</dd>
+        <dt>Key and tempo</dt><dd id="v-key">C, 100</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="row"><span>Play on</span>
+    <div class="out"><button id="speaker" aria-pressed="false">Board speaker</button>
+      <input id="speaker-vol" type="range" min="0" max="100" value="70" aria-label="Board speaker volume"></div>
+    <div class="out"><button id="laptop" aria-pressed="false">Laptop</button>
+      <input id="vol" type="range" min="0" max="100" value="80" aria-label="Laptop volume"></div>
+    <p id="hint" aria-live="polite"></p>
+  </div>
+  <div class="row" id="scenes"><span>Scene</span></div>
+  <div class="row" id="packs"><span>Sound</span></div>
+  <div class="row"><span>Board</span>
+    <button data-cmd="recenter">Center</button>
+    <button data-cmd="scale next">Next scale</button>
+    <button data-cmd="rec">Record sample</button>
+    <button data-cmd="mute" id="mute">Mute all</button>
+    <button data-cmd="inject tap">Tap</button>
+    <button data-cmd="inject shake">Shake</button>
+  </div>
+  <div class="row"><span>Flip</span>
+    <button data-cmd="flip tx">Tilt left/right</button>
+    <button data-cmd="flip ty">Tilt up/down</button>
+    <button data-cmd="flip tswap">Swap tilt axes</button>
+    <button data-cmd="flip rx">Radar left/right</button>
+    <button data-cmd="flip ry">Radar up/down</button>
+    <button data-cmd="flip rswap">Swap radar axes</button>
+  </div>
+  <form class="row" id="form"><span>Serial</span>
+    <input id="cmd" placeholder="Type a board command, for example: help" autocomplete="off">
+  </form>
+  <pre id="log" aria-live="polite"></pre>
+</main>
+<script type="module" src="ui.js"></script>
+</body>
+</html>

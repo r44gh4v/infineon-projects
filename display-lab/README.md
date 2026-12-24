@@ -41,7 +41,7 @@ Hands-on Research 2, real bench benchmarks, and reusable drivers for integrating
 
 ---
 
-## 2. Real Measured Benchmarks
+## 2. Real Measured Benchmarks (Kit 2 `1819048900212400`, COM9)
 
 Measured on full `320×240` RGB565 frames (`153,600` bytes/frame):
 
@@ -84,12 +84,10 @@ When you decide to connect the 5 touch pins (`T_CLK, T_CS, T_DIN, T_DO, T_IRQ`):
 
 ## 5. What's Built & How to Switch Between Them
 
-The two `workspace/` apps are generated from `firmware-apps/`. Create them first with `firmware-apps/provision.py` (see [HANDOFF](../HANDOFF.md)). `KIT_SERIAL` is the serial printed by `e84.py kits`.
-
 | Lab | Path | Flash Command (from `infineon-psoc-edge-e84-ai-kit/`) | Controls |
 |---|---|---|---|
-| **Raw C Showcase** (`diag`, `synth`, `3D cube`, `plasma`, `console`, `sensor HUD`) | `workspace/e84-tft-lab/` | `.\.venv\Scripts\python.exe tools\e84.py flash e84-tft-lab -k KIT_SERIAL` | `SW1` cycles scenes; UART `0..5`, `b`=bench, `r`=rotate, `i`=invert, `g`=BGR, `a`=auto |
-| **LVGL v9.5.0 UI** (`SYNTH` arcs/slider/switch, `SENSORS` live chart, `SYSTEM` perf monitor) | `workspace/e84-lvgl-lab/` | `.\.venv\Scripts\python.exe tools\e84.py flash e84-lvgl-lab -k KIT_SERIAL` | `SW1` switches tabs; UART `0..2`, `a`=auto |
+| **Raw C Showcase** (`diag`, `synth`, `3D cube`, `plasma`, `console`, `sensor HUD`) | `workspace/e84-tft-lab/` | `.\.venv\Scripts\python.exe tools\e84.py flash e84-tft-lab -k 1819048900212400` | `SW1` cycles scenes; UART `0..5`, `b`=bench, `r`=rotate, `i`=invert, `g`=BGR, `a`=auto |
+| **LVGL v9.5.0 UI** (`SYNTH` arcs/slider/switch, `SENSORS` live chart, `SYSTEM` perf monitor) | `workspace/e84-lvgl-lab/` | `.\.venv\Scripts\python.exe tools\e84.py flash e84-lvgl-lab -k 1819048900212400` | `SW1` switches tabs; UART `0..2`, `a`=auto |
 | **MicroPython scripts** | `display-lab/micropython/` | `.\.venv\Scripts\python.exe tools\e84.py micropython -k COM9` | REPL (`tft.py`, `demos.py`) |
 
 ---

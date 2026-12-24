@@ -1,7 +1,5 @@
 # infineon-psoc-edge-e84-ai-kit/ has its own .gitignore (SDK workspace, backups, logs, venv).
 
-# Fetched by firmware-apps/provision.py
-/display-lab/vendor/
 
 # Infineon-licensed or derived files: generated into the workspace, never committed
 retarget_io_init.*

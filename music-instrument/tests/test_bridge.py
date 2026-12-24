@@ -18,7 +18,7 @@ import bridge  # noqa: E402
 import serial  # noqa: E402
 
 KIT = bridge.KITPROG_VID
-plugged = {"COM9": (KIT, "0000111122223333"), "COM12": (KIT, "1111222233334444"), "COM3": (None, ""), "COM5": (None, "")}
+plugged = {"COM9": (KIT, "1819048900212400"), "COM12": (KIT, "1111222233334444"), "COM3": (None, ""), "COM5": (None, "")}
 is_open: set[str] = set()
 
 

@@ -1,3 +1,4 @@
 [submodule "lvgl"]
 	path = display-lab/vendor/lvgl
 	url = https://github.com/lvgl/lvgl.git
+	shallow = true

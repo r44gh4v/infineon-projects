@@ -8,7 +8,7 @@ import urllib.request
 
 root = Path.cwd()
 mode = sys.argv[1]
-kit = os.environ["E84_KIT"]  # full KitProg3 serial
+kit = "1819048900212400"
 py = root / ".venv/Scripts/python.exe"
 chrome = Path(os.environ["ProgramFiles"]) / "Google/Chrome/Application/chrome.exe"
 log_dir = root / "logs"

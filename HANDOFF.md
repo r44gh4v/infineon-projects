@@ -23,7 +23,7 @@ Everything a person or a coding agent needs to continue this work from a fresh c
 | **Toolkit** (`infineon-psoc-edge-e84-ai-kit/`) | Working. `e84` CLI, dashboard, guides, backup and restore. |
 | `workspace/e84-dashboard/`, `workspace/11-radar-driver-check/` | Kept for reference: the dashboard firmware that Workbench replaced, and the build that reproduces the radar freeze. |
 
-`workspace/` means `infineon-psoc-edge-e84-ai-kit/workspace/`. The owner's development history and bench notes are in [lab-notes](infineon-psoc-edge-e84-ai-kit/lab-notes/): start with `BENCH.md` and `VS-CODE-HANDOFF.md`. They are dated mid December, so this file wins where they differ. Project ideas and background research are in [lab-notes/archive](infineon-psoc-edge-e84-ai-kit/lab-notes/archive/).
+`workspace/` means `infineon-psoc-edge-e84-ai-kit/workspace/`. The owner's development history and bench notes are in [lab-notes](infineon-psoc-edge-e84-ai-kit/lab-notes/): start with `BENCH.md` and `VS-CODE-HANDOFF.md`. They are dated mid December, so this file wins where they differ, and some links between the old notes no longer resolve. Project ideas and background research are in [lab-notes/archive](infineon-psoc-edge-e84-ai-kit/lab-notes/archive/).
 
 ## Hardware
 

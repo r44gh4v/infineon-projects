@@ -249,10 +249,10 @@ ModusToolbox builds the apps in `workspace/`.
 
 ## Boards seen
 
-Boards that have been connected, by the first four characters of the KitProg3 serial. When you connect or flash a board, update its row.
+Boards that have been connected. The kit number is a label for the owner's use; the serial identifies the board. Give a new board the next number. When you connect or flash a board, update its row.
 
-| Serial starts | Latest recorded firmware | Recorded | Factory backup |
-|---|---|---|---|
-| `1819` | TESSERA | 24 December 2026 | Saved |
-| `201B` | `e84-shell` 0.5.1 | 15 December 2026 | Saved |
-| `1920` | `e84-shell` 0.3.0 | 11 December 2026 or earlier | Saved |
+| Board | Serial starts | Latest recorded firmware | Recorded | Factory backup |
+|---|---|---|---|---|
+| Kit 1 | `1920` | `e84-shell` 0.3.0 | 11 December 2026 or earlier | Saved |
+| Kit 2 | `1819` | TESSERA | 24 December 2026 | Saved |
+| Kit 3 | `201B` | `e84-shell` 0.5.1 | 15 December 2026 | Saved |

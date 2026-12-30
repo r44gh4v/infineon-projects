@@ -11,7 +11,7 @@ From this folder, with the kit plugged in and no other program using its serial 
 Open http://127.0.0.1:8484. **Play on** has a switch and a volume for the board speaker and for the laptop.
 After a reset the board speaker is on and the laptop is off.
 
-**Port** picks the serial port: Automatic uses the first kit found, or choose one (kits show the last four
+**Port** picks the serial port: Automatic uses the first kit found, or choose one (kits show the first four
 characters of their serial number). Disconnect frees the port for flashing or a serial terminal. The choice
 lasts until the bridge stops; `--port COM9` starts it on a given port.
 

@@ -41,7 +41,7 @@ function setLink(state, text) {
 function showPort(p) {
   const sel = $("port"), found = p.ports.some((x) => x.port === p.wanted);
   const options = [["auto", "Automatic (first kit found)"],
-    ...p.ports.map((x) => [x.port, `${x.port}, ${x.kit ? `Infineon kit${x.serial ? " …" + x.serial.slice(-4) : ""}` : x.name || "serial port"}`]),
+    ...p.ports.map((x) => [x.port, `${x.port}, ${x.kit ? `Infineon kit${x.serial ? " " + x.serial.slice(0, 4) + "…" : ""}` : x.name || "serial port"}`]),
     ...(found || p.wanted === "auto" || p.wanted === "off" ? [] : [[p.wanted, `${p.wanted}, not plugged in`]]),
     ["off", "Disconnect (free the port)"]];
   if (JSON.stringify(options) !== portList) {      // leave an open menu alone unless the list really changed

@@ -1,6 +1,6 @@
 # Handoff
 
-Everything a person or a coding agent needs to continue this work from a fresh clone. State as of 24 December 2026.
+Everything a person or a coding agent needs to continue this work from a fresh clone. State as of 30 December 2026.
 
 ## Rules for coding agents
 
@@ -192,7 +192,6 @@ ModusToolbox builds the apps in `workspace/`.
 **Shell, Workbench and dashboard**
 
 - Compass: readings work, but the axis mapping against the motion sensor needs a bench check with `tools/dev/compass_bench.py`. Treat headings as provisional.
-- Rerun `baud_test.py`, `radar_soak.py` and `radar_faults.py` from `tools/dev/` against the final 0.5.1 build.
 - Wi-Fi: scanning works. Joining a network and moving data is untested.
 - Radar gestures and the camera still run only in separate Infineon firmware, not inside Workbench. See [workbench-multicore.md](infineon-psoc-edge-e84-ai-kit/docs/workbench-multicore.md).
 - Longer-term plans: [e84-shell roadmap](infineon-psoc-edge-e84-ai-kit/lab-notes/archive/research/05-e84-shell-roadmap-plans.md). Follow its "Corrected plan" sections. Parts, such as the magnetometer and faster serial, are already done.
@@ -247,3 +246,13 @@ ModusToolbox builds the apps in `workspace/`.
 ## Scripts for bench testing
 
 `infineon-psoc-edge-e84-ai-kit/tools/dev/` has the owner's test scripts for serial speed, radar, compass, wireless and the dashboard. Each explains itself at the top. They were written for one bench, so expect assumptions such as default COM ports. The wireless and BLE scripts need `bleak`. Many flash or reset the board: read one before running it.
+
+## Boards seen
+
+Boards that have been connected, by the first four characters of the KitProg3 serial. When you connect or flash a board, update its row.
+
+| Serial starts | Latest recorded firmware | Recorded | Factory backup |
+|---|---|---|---|
+| `1819` | TESSERA | 24 December 2026 | Saved |
+| `201B` | `e84-shell` 0.5.1 | 15 December 2026 | Saved |
+| `1920` | `e84-shell` 0.3.0 | 11 December 2026 or earlier | Saved |

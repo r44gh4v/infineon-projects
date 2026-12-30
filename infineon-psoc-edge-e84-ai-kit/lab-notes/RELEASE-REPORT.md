@@ -38,4 +38,6 @@ The public guide works for a builder with a factory kit and an internet connecti
 
 ## Git maintenance
 
+Update, 30 December 2026: the private repository was removed. In the kit folder, `origin` is now the public toolkit. The paragraph below is history.
+
 `origin` is the private repository and the default destination for local `main`. `public` publishes only the clean `public-workshop` branch to the public repository's `main`. For future updates, review the exact content before publishing. Keep the public history descended from its reviewed public commit, without bringing in private commit ancestry or local artifacts.
